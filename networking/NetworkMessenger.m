@@ -7,7 +7,7 @@ classdef NetworkMessenger < handle
         WriteKey string
         ReadKey string
         PlayerID double                  % e.g., 1 or 2
-        MinWriteInterval double = 15.2   % 15.2s for Free tier; change to 1.2s if paid
+        MinWriteInterval double = 16   % 16 seconds for 15 second free time buffer
         LastReadTime datetime = NaT      % Tracks newest processed ThingSpeak timestamp
         LastWriteTime datetime = NaT     % Tracks last local write for rate-limit safety
     end
@@ -15,7 +15,7 @@ classdef NetworkMessenger < handle
     methods
         function obj = NetworkMessenger(channelID, writeKey, readKey, playerID)
             % Constructor (headless-safe: no GUI or sensor dependencies)
-            obj.ChannelID = channelID;
+            obj.ChannelID =  channelID;
             obj.WriteKey  = strtrim(string(writeKey));
             obj.ReadKey   = strtrim(string(readKey));
             obj.PlayerID  = playerID;
@@ -116,6 +116,7 @@ classdef NetworkMessenger < handle
                 
                 % Advance watermark to this entry's timestamp
                 obj.LastReadTime = entryTime;
+                obj.LastWriteTime = datetime('now');
                 
                 senderID = vals(i, 1);
                 if isnan(senderID) || senderID == obj.PlayerID
