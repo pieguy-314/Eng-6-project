@@ -8,12 +8,14 @@ classdef FinalProjectSensor < handle
         timerObj
 
     end
+
+
     methods
         function obj = FinalProjectSensor()
             obj.mobiledevconnection = mobiledev;
             obj.mobiledevconnection.AccelerationSensorEnabled = 1;
             obj.mobiledevconnection.Logging = 1;
-            obj.timerObj = timer('ExecutionMode', 'fixedSpacing', 'Period', 0.1, ...
+            obj.timerObj = timer('ExecutionMode', 'fixedSpacing', 'Period', 0.5, ...
                 'TimerFcn', @(~,~) obj.onTimer())
             start(obj.timerObj)
         end
@@ -24,8 +26,9 @@ classdef FinalProjectSensor < handle
             accel = obj.mobiledevconnection.Acceleration;
             ax = accel(1);
             
-            tiltThreshold = 5;
+            tiltThreshold = 7;
             resetThreshold = 2;
+       
             if abs(ax) < resetThreshold 
                 obj.TiltL = false;
                 obj.TiltR = false;
@@ -38,12 +41,13 @@ classdef FinalProjectSensor < handle
                 obj.TiltL = false;
                 obj.TiltR = true;
             end
-        end
+            end
         function isTiltF(obj)
             if isempty(obj.mobiledevconnection.Acceleration)
                 return
             end
             accel = obj.mobiledevconnection.Acceleration;
+         
             obj.TiltF = abs(accel(3)) > 7;
         end
         function isShake(obj)
@@ -52,30 +56,36 @@ classdef FinalProjectSensor < handle
             end
             accel = obj.mobiledevconnection.Acceleration;
             R = sqrt((accel(1)).^2 + (accel(2)).^2 + (accel(3)).^2);
-            obj.Shake = R>10;
+            obj.Shake = R>13;
+        end
+      
 
-
-
+        
                 
 
-        end
+        
         function onTimer(obj)
        obj.isTiltR();
        obj.isTiltF();
        obj.isShake();
-       if obj.TiltL
-           disp("TiltL = true");
-       end
-       if obj.TiltR
-           disp("TiltR = true");
-       end
-       if obj.TiltF
-           disp("TiltF = true");
-       end
        if obj.Shake
            disp("Shake = true")
+           obj.TiltF = false;
+           obj.TiltR = false;
+           obj.TiltL = false;
+       end
+       if obj.TiltR
+           disp("TiltR = true")
+       end
+       if obj.TiltL
+           disp("TiltL = true")
+       end
+       if obj.TiltF
+           disp("TiltF = true")
        end
         end
+      
+  
         function delete(obj)
             if ~isempty(obj.timerObj) && isvalid(obj.timerObj)
                 stop(obj.timerObj)
@@ -90,6 +100,6 @@ classdef FinalProjectSensor < handle
             end
         end
 
+
 end
 end
-        
