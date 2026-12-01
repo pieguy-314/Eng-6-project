@@ -43,7 +43,7 @@ classdef FinalProjectSensor < handle
             end
             accel = obj.mobiledevconnection.Acceleration;
             R = sqrt((accel(1)).^2 + (accel(2)).^2 + (accel(3)).^2);
-            obj.Shake = R>18;
+            obj.Shake = R>16.5;
         end
       
 
