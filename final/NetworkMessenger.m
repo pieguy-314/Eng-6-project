@@ -1,26 +1,25 @@
 classdef NetworkMessenger < handle
-    % NETWORKMESSENGER Wraps ThingSpeak read/write as a game-agnostic message bus.
-    % Keeps cloud communication decoupled from GameState, GestureDetector, and GUI.
+    % Keeps thingspeak seperate from GUI and sensors
     
     properties
         ChannelID double
         WriteKey string
         ReadKey string
-        PlayerID double                  % e.g., 1 or 2
+        PlayerID double                  % Player 1,2
         MinWriteInterval double = 16   % 16 seconds for 15 second free time buffer
-        LastReadTime datetime = NaT      % Tracks newest processed ThingSpeak timestamp
-        LastWriteTime datetime = NaT     % Tracks last local write for rate-limit safety
+        LastReadTime datetime = NaT      % Tracks newest ThingSpeak timestamp
+        LastWriteTime datetime = NaT     % tracks last write for rate limit
     end
     
     methods
         function obj = NetworkMessenger(channelID, writeKey, readKey, playerID)
-            % Constructor (headless-safe: no GUI or sensor dependencies)
+            % no gui or sensor dependencies for constructor
             obj.ChannelID =  channelID;
             obj.WriteKey  = strtrim(string(writeKey));
             obj.ReadKey   = strtrim(string(readKey));
             obj.PlayerID  = playerID;
             
-            % Sync to the latest entry already in the channel so old games don't replay
+            % prevents old games from replaying
             obj.syncToLatest();
         end
         
@@ -41,7 +40,7 @@ classdef NetworkMessenger < handle
         end
         
         function ready = canSend(obj)
-            % Non-blocking check so the GUI can show a cooldown status instead of freezing
+            % Non blocking check so the GUI can show a cooldown status
             if isnat(obj.LastWriteTime)
                 ready = true;
             else
@@ -50,7 +49,7 @@ classdef NetworkMessenger < handle
         end
         
         function [success, statusMsg] = sendMove(obj, moveData)
-            % Sends a numeric row vector (up to 7 values) to ThingSpeak.
+            % snes numeric row vector to ThingSpeak
             % Field 1 = PlayerID, Fields 2..8 = moveData.
             success = false;
             statusMsg = "";
@@ -84,8 +83,8 @@ classdef NetworkMessenger < handle
         end
         
         function remoteMoves = checkForRemoteMoves(obj)
-            % Polls ThingSpeak for entries newer than LastReadTime from OTHER players.
-            % Returns a struct array with fields: .senderID, .data (1x7 double), .timestamp
+            % goes thru ThingSpeak for entries newer than LastReadTime from OTHER players.
+            % Returns struct array with fields: .senderID, .data (1x7 double), .timestamp
             remoteMoves = struct('senderID', {}, 'data', {}, 'timestamp', {});
             
             try
@@ -109,7 +108,7 @@ classdef NetworkMessenger < handle
             for i = 1:height(T)
                 entryTime = times(i);
                 
-                % Skip entries we have already processed
+                % Skip entries we already processed
                 if ~isnat(obj.LastReadTime) && entryTime <= obj.LastReadTime
                     continue;
                 end
@@ -120,7 +119,7 @@ classdef NetworkMessenger < handle
                 
                 senderID = vals(i, 1);
                 if isnan(senderID) || senderID == obj.PlayerID
-                    continue; % Ignore blank entries or our own echoes
+                    continue; % Ignore blank ezntries or our own echoes
                 end
                 
                 idx = numel(remoteMoves) + 1;
