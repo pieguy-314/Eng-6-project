@@ -15,7 +15,7 @@ classdef FinalProjectSensor < handle
             obj.mobiledevconnection = mobiledev;
             obj.mobiledevconnection.AccelerationSensorEnabled = 1;
             obj.mobiledevconnection.Logging = 1;
-            obj.timerObj = timer('ExecutionMode', 'fixedSpacing', 'Period', 0.5, ...
+            obj.timerObj = timer('ExecutionMode', 'fixedSpacing', 'Period', 0.4, ...
                 'TimerFcn', @(~,~) obj.onTimer())
             start(obj.timerObj)
         end
@@ -26,21 +26,8 @@ classdef FinalProjectSensor < handle
             accel = obj.mobiledevconnection.Acceleration;
             ax = accel(1);
             
-            tiltThreshold = 7;
-            resetThreshold = 2;
-       
-            if abs(ax) < resetThreshold 
-                obj.TiltL = false;
-                obj.TiltR = false;
-                return;
-            end
-            if ax > tiltThreshold
-                obj.TiltR = false;
-                obj.TiltL = true;
-            elseif ax < -tiltThreshold
-                obj.TiltL = false;
-                obj.TiltR = true;
-            end
+            obj.TiltL = ax > 5;
+            obj.TiltR = ax < -5;
             end
         function isTiltF(obj)
             if isempty(obj.mobiledevconnection.Acceleration)
@@ -56,7 +43,7 @@ classdef FinalProjectSensor < handle
             end
             accel = obj.mobiledevconnection.Acceleration;
             R = sqrt((accel(1)).^2 + (accel(2)).^2 + (accel(3)).^2);
-            obj.Shake = R>13;
+            obj.Shake = R>15;
         end
       
 
