@@ -1,0 +1,77 @@
+﻿Yahtzee
+Group 67
+Rules
+There are 5 dice on the screen that the players can roll. For each player’s turn they get three rolls which allows them to roll any dice they want. Before each roll each player can choose any dice they want to keep and not roll. The object of the game is to reach 100 points before the other player using the dice bonuses to guide your approach to the game. 
+Sensor Class
+The first class that is called in the project is the Sensor class, in this case the sensor class is called SensorDataAnalyzer. It is made up of 7 properties, 3 private and 4 public. The 3 private properties are called: mobiledevconnection, rawdataArray, and rawdatatime. The 4 public properties are called: Ax, Ay, Az, and Timer. 
+When the object of SensorDataAnalyzer is created the constructor function runs and connects to the player’s phone and starts logging data. A ui then pops up to inform the user that their phone is connected. The constructor function then creates and stores a timer pattern into the timer property. Finally the constructor starts the timer which runs the method SortData.
+The method SortData uses accellog to store the acceleration data into the property rawdataArray, and the time data into the property rawdatatime. The most recent data logged is then stored into the public properties Ax, Ay, and Az using end to index the array. These properties are then used in the GestureDetector Class.
+Gesture Detector Class
+The Gesture Detector class takes the data from the sensor class and determines what gesture is being done. This class has 7 properties, 2 private and 5 public. The private properties are Sensor, which stores the sensor object, and Resultant, which stores the calculated resultant acceleration. The public properties are: TiltF, TiltL, TiltR, Shake, and TimerG. The Tilt and Shake properties are logical properties that store whether or not the gesture is happening. The TimerG property is where the timer pattern is stored.
+The constructor function of this class first starts by creating an object of the SensorDataAnalyzer class and storing it in the sensor property. It then creates, stores, and starts the TimerG pattern. The timer pattern runs the method FindGesture every 0.4 seconds.
+The method FindGesture determines if the phone is tilting left, right, or forward using the data from the Ax, Ay, and Az properties of the SensorDataAnalyzer object to see if it exceeds a certain threshold. The method then calculates the resultant acceleration and stores it in the Resultant property. This information is then used to find if the gesture is shaking the phone by determining if the resultant acceleration exceeds a certain threshold. There is also an if conditional statement that sets the Tilt properties to false if it detects a shaking gesture. This is to make sure that there aren't any false reads of tilting when the action is shaking the phone. The method also runs another method called test which just displays the property name of what gesture is detected. 
+The last method in this class is called delete. This method is there to disconnect the phone and to stop the timer. This method will be used in the gui code for the disconnect button of the game.
+Game State Class:
+The next class is the Game State Class, in this case it's called GameState. The class is made up of 8 public properties. Those properties are game functions to help facilitate gameplay between players and actually form the skeleton of the game. The properties include: Dice, heldMask(this is shows the player what dice they are on), selectedDie (selecting die to hold or unhold), scores (what your score is), CurrentPlayer (player 1 = 1, player 2 =2, spectator = 0), RollsLeft (how many times you have left to roll), GameOver (define the end of the game), Winner (define the winner). 
+        When the object GameState is called, it goes through all the properties and turns them into real real gameplay features. For instance, the function roll(obj) tells the computer to do the RollsLeft until there are no more rolls (<=0) or until the game is over. More functions in this code work to count how many times the player has rolled and make sure that they only roll 3 times before ending their turn, and making sure you can roll only dice that are upheld. In addition, there is a whole section about the different ways to score to make the game more strategy based and that works by taking the sum of all the dice values called in the dice property and seeing if they fit different parameters defined by that function evaluateAndScoreTurn. Finally, this class defines when player’s 1 turn is done and switches it to player 2 and resets all the data collected and used for scoring. Additionally, this has no knowledge of sensors or how the acceleration data are used.
+
+
+
+
+Game App Class
+        This class is called yahtzeeApp and its main function is to be the GUI of the app. yhatzeeApp takes all the functions from GameStateClass and applies them to the data functions called in GestroDetecor and SensorDetecor and puts it all together to give visual UI to the player’s phone movements. There are many private properties, but an important one is the timer (MainTimer) because in order for the code to run smoothly. With the guidance of Gemini and the project guidelines and help from class, I was able to piece together how the timer works and implement it in the code. The timer is used since we can't physically click on buttons to make moves, we need a timer running in the background to constantly update the incoming phone data. 
+        Some of the key features of this class is the functionality of updating the backgrounds of each dice when the player is on them (heldMask) and the sound behind many of the animations which has no role for other classes because it is responsive to what the data player 1 and 2 have imputed. Additionally, to prevent errors from closing the app, we made a disconnect callback to efficiently disconnect our phones from the app and end the background timer. The startup function when the app is opened automatically assigns dice values randomly to the dice, and keeps it updated and refreshed.
+        Our REACH features include a spectator mode and 3 visual/sound animations that are developed into the game. The visual animations were done in a way where a background color in the dice box would “flash” yellow color 4 times when a player would win. Additionally, we had a roll animation where the boxes would all flash whitish when a player rolled, and a sound synched up from both the roll, tilt, and win animations that are based off a sine wave math and utalize switch function.
+In order to synchronize the gameplay through laptops, yahtzeeApp integrates the NetworkMessenger class into its connection, turn scoring, and background polling procedures. When the user clicks the Connect button, a popup appears which prompts them to select a role (Player 1, Player 2, or Spectator) and initializes a NetworkMessenger instant with the ThinSpeak ID and API keys. At the end of the current player’s third roll, scoreTurn looks at the final dice combo, checks canSend() to wait for the 15 second free tier write cooldown and calls sendMove to upload the dice values, points, and updated total score. While waiting for the opponent's turn or in the Spectator mode, mainLoop polls ThingSpeak every 1.5 seconds via checkForRemoteMoves. Whenever a new entry from the other PlayerID is detected, applyRemoteTurn updates the on-screen dice fields and scoreboard, checks if the 100 point win condition has been met and unlocks the dice for the player.
+Network Messenger Class
+
+The final class is the Network Messenger class which is called NetworkMessenger. It handles all the cloud communication through ThingSpeak so that multiplayer networking stays separate from the GUI, game state, and phone sensors. This class has 7 public properties called ChannelID, WriteKey, ReadKey, PlayerID, MinWriteInterval, LastReadTime, and LastWriteTime. ChannelId, WriteKey and ReadKey store the keys for the ThingSpeak channel, PlayerID identifies whether the laptop is being used by Player 1, Player 2, or a Spectator, and MinWriteInterval is set to 16 seconds to provide a safe buffer for ThingSpeak’s 15 second rate limit for the free plan - initially it was set to 15 seconds but that caused errors occasionally  so we increased it slightly. LastReadTime and LastWriteTime store datetime timestamps which are used in order to track the newest channel entry and implement the write cooldowns.
+
+When a NetworkMessenger object is created, the constructor stores the keys and player ID and calls syncToLatest. syncToLatest reads the newest entry on the ThingSpeak channel and saves the timestamp into LastReadTime so that turns from previous games are not replayed when a new game starts. 
+Next, to send a completed turn to the opposing player, the app checks canSend, which is a non blocking method that verifies whether or not 16 seconds have passed since LastWriteTime. Once this is verified, sendMove packs the local PlayerID into Field 1 on ThingSpeak and the turn data (dice)  and updated score into Fields 2-9, which puts the entire turn data on the cloud in a single call.
+While waiting for the opponent's turn (or spectating), the app periodically calls checkForRemoteMoves. This method pulls the ten most recent entries from thingSpeak, skips all entries older than LastReadTime, and filters out blank rows. Any new opponent moves are packaged into a struct array which contains senderID, data, and timestamp which are returned to yahtzeeApp to update the scores and the GUI. Figure 1 shows the live ThingSpeak channel after some gameplay has elapsed during a two player match.
+  
+
+Figure 1: ThingSpeak channel dashboard displaying incoming 8-field game payloads logged by NetworkMessenger during two-player gameplay (Field 1: Player ID; Fields 2–6: Dice 1–5; Field 7: Turn Points; Field 8: Total Score) Note that the spike in Field 2 is due from a bug in which users can edit the dice text fields in order to cheat.
+Figure 2: Data gathered from manually testing True-Positive Rates, True-Negative Rates, and Turn Latency over 6 trials. Error Rates were due to mostly user error  (not being precise enough with the tilt and not shaking hard enough to get the Gesture Detector to register.
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+
+Figure 3: The GUI interface. This is the app.
